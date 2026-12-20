@@ -39,7 +39,12 @@ func init() {
 	// Ensure x509.SystemCertPool is executed once
 	x509.SystemCertPool() // nolint: errcheck
 
-	if systemRoots != nil && len(systemRoots.Subjects()) > 0 && os.Getenv(forceEnableEnvVar) != "1" {
+	// On platforms with a platform verifier (Windows, macOS, iOS), the system
+	// pool contains no certificates, but delegates verification to the
+	// operating system. Such a pool must not be treated as missing.
+	// CertPool.Equal distinguishes it from an empty pool, so the system pool
+	// is only considered unavailable if it is equal to an empty pool.
+	if systemRoots != nil && !systemRoots.Equal(x509.NewCertPool()) && os.Getenv(forceEnableEnvVar) != "1" {
 		return
 	}
 
