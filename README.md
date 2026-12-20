@@ -45,6 +45,28 @@ variable `GO_ROOTCERTS_ENABLE=1` while running a program which includes this pac
 
 Importing this package will increase the size of a program by about 250 KB.
 
+### Windows, macOS and iOS
+
+On Windows, macOS and iOS, Go does not load the root certificates into the
+system pool. Instead, it hands certificate verification to the operating
+system's platform verifier. This package keeps that verifier, so the OS trust
+store is used, including its revocation, distrust and enterprise trust
+settings. The embedded certificates are used only if `GO_ROOTCERTS_ENABLE=1`
+is set.
+
+> [!IMPORTANT]
+> **Behavior change in v0.4.0:** Earlier versions did not recognize the
+> platform verifier. On Windows, macOS and iOS they always replaced it with the
+> embedded Mozilla certificates. Since v0.4.0, the operating system's trust
+> store is used on these platforms.
+>
+> If your program relies on the embedded certificates on these platforms, set
+> `GO_ROOTCERTS_ENABLE=1` to keep the old behavior. Examples are Windows Server
+> Core or Nano Server containers with automatic root certificate updates
+> turned off, and systems with an outdated keychain. Otherwise, TLS
+> connections may fail with `x509: certificate signed by unknown authority`
+> after the upgrade.
+
 This package should normally be imported by a program's main package, not by a library. Libraries
 generally shouldn't decide whether to include the "Mozilla Included CA Certificate List" in a program.
 
@@ -122,7 +144,8 @@ In the "normal" case, where a Go program is run on a recent operating system, th
 the operating system is updated (and a new version of the CA certificates is available).\
 With the use of this package, this stays true if both of the following conditions are met:
 
-* the [`crypto/x509`] package is able to find the CA certificates on the system.
+* the [`crypto/x509`] package is able to find the CA certificates on the system,
+  or, on Windows, macOS and iOS, it uses the operating system's platform verifier.
 * the environment variable `GO_ROOTCERTS_ENABLE=1` is not set.
 
 It is worth mentioning that the [`crypto/x509`] package by default does not provide the necessary mechanics to detect

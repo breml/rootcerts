@@ -15,6 +15,13 @@
 // the the environment variable `GO_ROOTCERTS_ENABLE=1` while  running a
 // program, which includes this package.
 //
+// On Windows, macOS and iOS, the crypto/x509 package delegates certificate
+// verification to the operating system's platform verifier. This package
+// keeps that verifier and uses the embedded information on these platforms
+// only if `GO_ROOTCERTS_ENABLE=1` is set. Versions before v0.4.0 always
+// replaced the platform verifier with the embedded information; set
+// `GO_ROOTCERTS_ENABLE=1` to keep that behavior.
+//
 // Importing this package will increase the size of a program by about 250 KB.
 //
 // This package should normally be imported by a program's main package, not by
