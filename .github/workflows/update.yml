@@ -9,6 +9,22 @@ on:
     - cron: "0 0 * * 0"
 
 jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-24.04, macos-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Setup Go
+      uses: actions/setup-go@v7
+
+    - name: Run tests
+      run: go test -v ./...
+
   update:
     runs-on: ubuntu-24.04
     steps:
