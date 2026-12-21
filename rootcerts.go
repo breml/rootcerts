@@ -15,6 +15,13 @@
 // the the environment variable `GO_ROOTCERTS_ENABLE=1` while  running a
 // program, which includes this package.
 //
+// On Windows, macOS and iOS, the crypto/x509 package delegates certificate
+// verification to the operating system's platform verifier. This package
+// keeps that verifier and uses the embedded information on these platforms
+// only if `GO_ROOTCERTS_ENABLE=1` is set. Versions before v0.4.0 always
+// replaced the platform verifier with the embedded information; set
+// `GO_ROOTCERTS_ENABLE=1` to keep that behavior.
+//
 // Importing this package will increase the size of a program by about 250 KB.
 //
 // This package should normally be imported by a program's main package, not by
@@ -39,7 +46,12 @@ func init() {
 	// Ensure x509.SystemCertPool is executed once
 	x509.SystemCertPool() // nolint: errcheck
 
-	if systemRoots != nil && len(systemRoots.Subjects()) > 0 && os.Getenv(forceEnableEnvVar) != "1" {
+	// On platforms with a platform verifier (Windows, macOS, iOS), the system
+	// pool contains no certificates, but delegates verification to the
+	// operating system. Such a pool must not be treated as missing.
+	// CertPool.Equal distinguishes it from an empty pool, so the system pool
+	// is only considered unavailable if it is equal to an empty pool.
+	if systemRoots != nil && !systemRoots.Equal(x509.NewCertPool()) && os.Getenv(forceEnableEnvVar) != "1" {
 		return
 	}
 

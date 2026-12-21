@@ -9,7 +9,7 @@ on:
     - cron: "0 0 * * 0"
 
 jobs:
-  update:
+  generate:
     runs-on: ubuntu-24.04
     steps:
     - name: Checkout repository
@@ -17,12 +17,56 @@ jobs:
 
     - name: Setup Go
       uses: actions/setup-go@v7
+      with:
+        go-version: stable
 
     - name: Update Mozilla Included CA Certificate List
       run: go generate .
 
-    - name: Run checks of Mozilla Included CA Certificate List
+    - name: Upload generated certificate list
+      uses: actions/upload-artifact@v7
+      with:
+        name: embedded-data
+        path: embedded/data.go
+        if-no-files-found: error
+
+  test:
+    needs: generate
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-24.04, macos-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Download generated certificate list
+      uses: actions/download-artifact@v8
+      with:
+        name: embedded-data
+        path: embedded
+
+    - name: Setup Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: stable
+
+    - name: Run tests
       run: go test -v ./...
+
+  update:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Download generated certificate list
+      uses: actions/download-artifact@v8
+      with:
+        name: embedded-data
+        path: embedded
 
     - name: Commit changes
       id: commit_changes
